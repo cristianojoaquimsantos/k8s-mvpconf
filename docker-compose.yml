@@ -1,0 +1,37 @@
+version: "3.8"
+
+services:
+  kindctl:
+    image: alpine:3.20
+    container_name: kindctl
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./kind/kind-cluster.yaml:/config/kind-cluster.yaml:ro
+      - ./kube:/root/.kube
+      - ./kind/bootstrap.sh:/usr/local/bin/bootstrap.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/bootstrap.sh"]
+    environment:
+      - KIND_CLUSTER_NAME=lab-kind
+      - KIND_NODE_IMAGE=kindest/node:v1.30.0
+      - NODE_MEM_LIMIT=2g
+      # Fixe versões para evitar “latest” instável
+      - KUBECTL_VERSION=v1.30.4
+      - KIND_VERSION=v0.23.0
+    restart: unless-stopped
+
+  rancher:
+    image: rancher/rancher:stable
+    container_name: rancher
+    privileged: true
+    ports:
+      # só HTTPS no host, evita conflito com :80 ocupado
+      - "8443:443"
+    environment:
+      - CATTLE_BOOTSTRAP_PASSWORD=Admin#123
+    volumes:
+      - rancher-data:/var/lib/rancher
+    restart: unless-stopped
+
+volumes:
+  rancher-data:
+
